@@ -85,7 +85,7 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
 
     opts = [
       bucket: bucket_tuple(bucket),
-      agg: String.to_existing_atom(agg),
+      agg: agg_atom(agg),
       from: DateTime.add(DateTime.utc_now(), -range, :second),
       to: DateTime.utc_now()
     ]
@@ -107,6 +107,14 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
   defp bucket_tuple("5m"), do: {5, :minute}
   defp bucket_tuple("1h"), do: {1, :hour}
   defp bucket_tuple("1d"), do: {1, :day}
+  defp bucket_tuple(_), do: {5, :minute}
+
+  defp agg_atom("avg"), do: :avg
+  defp agg_atom("sum"), do: :sum
+  defp agg_atom("min"), do: :min
+  defp agg_atom("max"), do: :max
+  defp agg_atom("count"), do: :count
+  defp agg_atom(_), do: :avg
 
   @impl true
   def handle_event("update_chart", params, socket) do
@@ -114,12 +122,10 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
       socket
       |> assign(
         metric: Map.get(params, "metric", socket.assigns.metric),
-        bucket: Map.get(params, "bucket", socket.assigns.bucket),
-        agg: Map.get(params, "agg", socket.assigns.agg),
-        range_seconds:
-          params
-          |> Map.get("range", to_string(socket.assigns.range_seconds))
-          |> String.to_integer()
+        bucket: parse_option(params, "bucket", socket.assigns.bucket, ["1m", "5m", "1h", "1d"]),
+        agg:
+          parse_option(params, "agg", socket.assigns.agg, ["avg", "sum", "min", "max", "count"]),
+        range_seconds: parse_range(Map.get(params, "range"), socket.assigns.range_seconds)
       )
       |> load_chart()
 
@@ -128,6 +134,28 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
 
   def handle_event("refresh_metrics", _params, socket) do
     {:noreply, load_metric_names(socket)}
+  end
+
+  # Event params are client-controlled: anything outside the known option
+  # lists falls back to the current value instead of raising (an unknown
+  # string would crash String.to_existing_atom/1 / String.to_integer/1).
+  defp parse_option(params, key, current, allowed) do
+    value = Map.get(params, key, current)
+
+    if value in allowed do
+      value
+    else
+      current
+    end
+  end
+
+  defp parse_range(nil, current), do: current
+
+  defp parse_range(value, current) do
+    case Integer.parse(to_string(value)) do
+      {n, ""} when n > 0 -> n
+      _ -> current
+    end
   end
 
   @impl true

@@ -123,9 +123,11 @@ defmodule PhoenixKitStats.MixProject do
   defp docs do
     [
       main: "PhoenixKitStats",
-      # Tags in this repo are v-prefixed (`git tag -a v0.1.0`), matching phoenix_kit
-      # core and the rest of the umbrella. Tagging a bare version number instead
-      # would 404 every HexDocs source link — keep the two in step.
+      # Tags in this repo are bare version numbers (`git tag -a 0.3.0`) — the
+      # releases 0.2.0–0.3.0 on origin are bare, and so are the sibling module
+      # repos; only phoenix_kit core itself uses a `v` prefix. ExDoc bakes
+      # source_ref into every HexDocs "Source" link, so it must stay in step
+      # with the tag: a mismatch 404s every source link for that release.
       source_ref: "#{@version}"
     ]
   end

@@ -2,6 +2,7 @@ defmodule PhoenixKitStats.Web.GroupShowLiveTest do
   use PhoenixKitStats.LiveCase
 
   alias PhoenixKitStats.Groups
+  alias PhoenixKitStats.Metrics
 
   setup do
     Application.put_env(:phoenix_kit_stats, :data_dir, System.tmp_dir!())
@@ -20,6 +21,58 @@ defmodule PhoenixKitStats.Web.GroupShowLiveTest do
     assert html =~ "Server 1"
     assert html =~ to_string(port)
     assert html =~ "No metrics recorded yet"
+  end
+
+  test "update_chart falls back to current values on invalid params", %{conn: conn} do
+    port = unique_port()
+    {:ok, group} = Groups.create_group(%{name: "Server 1", key: "server1b", port: port})
+
+    # Seed one metric via the Graphite port so the chart form renders.
+    ts = System.system_time(:second)
+    {:ok, socket} = :gen_tcp.connect(~c"localhost", port, [:binary, active: false])
+    :ok = :gen_tcp.send(socket, "demo.metric 42 #{ts}\n")
+    :gen_tcp.close(socket)
+
+    # Ingest is async — poll until the series is visible.
+    assert wait_until(fn -> match?({:ok, [_ | _]}, Metrics.list_metric_names(group)) end)
+
+    conn = put_test_scope(conn, fake_scope())
+    {:ok, view, html} = live(conn, "/en/admin/stats/groups/#{group.uuid}")
+    assert html =~ "demo.metric"
+
+    # Client-controlled event params must never crash the LiveView: unknown
+    # bucket/agg/range values fall back instead of raising in
+    # String.to_existing_atom/1, bucket_tuple/1, or String.to_integer/1.
+    html =
+      render_click(view, "update_chart", %{
+        "metric" => "demo.metric",
+        "bucket" => "999x",
+        "agg" => "bogus_agg_zzz",
+        "range" => "not-a-number"
+      })
+
+    assert html =~ "Server 1"
+    # The defaults are still the selected options — invalid values ignored.
+    assert selected_option(view, ~s{select[name="bucket"]}) =~ "5 minutes"
+    assert selected_option(view, ~s{select[name="agg"]}) =~ "Average"
+    assert selected_option(view, ~s{select[name="range"]}) =~ "Last 24 hours"
+    assert selected_option(view, ~s{select[name="metric"]}) =~ "demo.metric"
+  end
+
+  defp selected_option(view, selector) do
+    view |> element(selector <> " option[selected]") |> render()
+  end
+
+  defp wait_until(fun, attempts \\ 20)
+  defp wait_until(_fun, 0), do: false
+
+  defp wait_until(fun, attempts) do
+    if fun.() do
+      true
+    else
+      Process.sleep(50)
+      wait_until(fun, attempts - 1)
+    end
   end
 
   test "redirects with a flash for an unknown group", %{conn: conn} do

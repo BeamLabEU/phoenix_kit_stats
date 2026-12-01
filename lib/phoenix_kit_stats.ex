@@ -26,7 +26,7 @@ defmodule PhoenixKitStats do
 
   Add to your parent app's `mix.exs`:
 
-      {:phoenix_kit_stats, "~> 0.2"}
+      {:phoenix_kit_stats, "~> 0.3"}
 
   Then configure where per-group Barograph files are stored (required):
 

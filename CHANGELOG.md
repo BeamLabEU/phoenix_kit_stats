@@ -1,3 +1,12 @@
+## Unreleased
+
+### Changed
+
+- **Core floor raised to `>= 3.5.0`** (was `>= 2.0.0`; ceiling still `< 4.0.0`)
+  — 3.5.0 is the ecosystem-wide minimum core. With the floor there,
+  `PhoenixKit.Activity` is guaranteed to exist, so the `Code.ensure_loaded?/1`
+  guard around activity logging in `PhoenixKitStats.Groups` was removed.
+
 ## 0.3.0 - 2026-10-27
 
 ### Changed
