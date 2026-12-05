@@ -114,7 +114,7 @@ defmodule PhoenixKitStats.Web.GroupFormLive do
       </div>
 
       <div class="max-w-2xl w-full">
-        <.form for={@form} action="#" phx-change="validate" phx-submit="save">
+        <.form for={@form} id="group-form" action="#" phx-change="validate" phx-submit="save">
           <div class="card bg-base-100 shadow-lg">
             <div class="card-body flex flex-col gap-5">
               <.input

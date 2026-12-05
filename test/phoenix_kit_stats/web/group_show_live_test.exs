@@ -41,8 +41,7 @@ defmodule PhoenixKitStats.Web.GroupShowLiveTest do
     assert html =~ "demo.metric"
 
     # Client-controlled event params must never crash the LiveView: unknown
-    # bucket/agg/range values fall back instead of raising in
-    # String.to_existing_atom/1, bucket_tuple/1, or String.to_integer/1.
+    # bucket/agg/range values keep the current selection instead of raising.
     html =
       render_click(view, "update_chart", %{
         "metric" => "demo.metric",
@@ -57,6 +56,28 @@ defmodule PhoenixKitStats.Web.GroupShowLiveTest do
     assert selected_option(view, ~s{select[name="agg"]}) =~ "Average"
     assert selected_option(view, ~s{select[name="range"]}) =~ "Last 24 hours"
     assert selected_option(view, ~s{select[name="metric"]}) =~ "demo.metric"
+
+    # Well-formed but not offered by the form: a metric that was never
+    # recorded, an integer range outside the options (an unbounded window),
+    # and a non-string value from a hand-crafted event.
+    render_click(view, "update_chart", %{
+      "metric" => "never.recorded",
+      "bucket" => ["1m"],
+      "agg" => %{"x" => "sum"},
+      "range" => "999999999999"
+    })
+
+    assert selected_option(view, ~s{select[name="metric"]}) =~ "demo.metric"
+    assert selected_option(view, ~s{select[name="bucket"]}) =~ "5 minutes"
+    assert selected_option(view, ~s{select[name="agg"]}) =~ "Average"
+    assert selected_option(view, ~s{select[name="range"]}) =~ "Last 24 hours"
+
+    # Valid values are still applied.
+    render_click(view, "update_chart", %{"bucket" => "1h", "agg" => "max", "range" => "3600"})
+
+    assert selected_option(view, ~s{select[name="bucket"]}) =~ "1 hour"
+    assert selected_option(view, ~s{select[name="agg"]}) =~ "Max"
+    assert selected_option(view, ~s{select[name="range"]}) =~ "Last hour"
   end
 
   defp selected_option(view, selector) do

@@ -35,6 +35,9 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
     {"Last 7 days", 604_800},
     {"Last 30 days", 2_592_000}
   ]
+  @bucket_values Enum.map(@bucket_options, &elem(&1, 1))
+  @agg_values Enum.map(@agg_options, &elem(&1, 1))
+  @range_values Enum.map(@range_options, &elem(&1, 1))
 
   @impl true
   def mount(%{"uuid" => uuid}, _session, socket) do
@@ -118,14 +121,16 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
 
   @impl true
   def handle_event("update_chart", params, socket) do
+    %{metric: metric, metric_names: names, bucket: bucket, agg: agg, range_seconds: range} =
+      socket.assigns
+
     socket =
       socket
       |> assign(
-        metric: Map.get(params, "metric", socket.assigns.metric),
-        bucket: parse_option(params, "bucket", socket.assigns.bucket, ["1m", "5m", "1h", "1d"]),
-        agg:
-          parse_option(params, "agg", socket.assigns.agg, ["avg", "sum", "min", "max", "count"]),
-        range_seconds: parse_range(Map.get(params, "range"), socket.assigns.range_seconds)
+        metric: pick(params["metric"], names, metric),
+        bucket: pick(params["bucket"], @bucket_values, bucket),
+        agg: pick(params["agg"], @agg_values, agg),
+        range_seconds: pick(parse_int(params["range"]), @range_values, range)
       )
       |> load_chart()
 
@@ -136,27 +141,21 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
     {:noreply, load_metric_names(socket)}
   end
 
-  # Event params are client-controlled: anything outside the known option
-  # lists falls back to the current value instead of raising (an unknown
-  # string would crash String.to_existing_atom/1 / String.to_integer/1).
-  defp parse_option(params, key, current, allowed) do
-    value = Map.get(params, key, current)
+  # Event params are client-controlled: a value outside the options the form
+  # actually offers (an unknown metric, bucket, aggregation or range — or a
+  # non-string from a hand-crafted event) keeps the current selection instead
+  # of reaching Barograph, crashing the LiveView, or querying an unbounded
+  # time range.
+  defp pick(value, allowed, current), do: if(value in allowed, do: value, else: current)
 
-    if value in allowed do
-      value
-    else
-      current
+  defp parse_int(value) when is_binary(value) do
+    case Integer.parse(value) do
+      {n, ""} -> n
+      _ -> nil
     end
   end
 
-  defp parse_range(nil, current), do: current
-
-  defp parse_range(value, current) do
-    case Integer.parse(to_string(value)) do
-      {n, ""} when n > 0 -> n
-      _ -> current
-    end
-  end
+  defp parse_int(_), do: nil
 
   @impl true
   def render(assigns) do
@@ -222,6 +221,7 @@ defmodule PhoenixKitStats.Web.GroupShowLive do
 
           <form
             :if={@metric_names != []}
+            id="chart-controls"
             phx-change="update_chart"
             class="flex flex-wrap gap-3 items-end"
           >
