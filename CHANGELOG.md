@@ -1,11 +1,29 @@
-## Unreleased
+## 0.4.0 - 2026-12-05
+
+Requires `phoenix_kit >= 3.5.0 and < 4.0.0` (was `>= 2.0.0`): hosts on core
+2.x–3.4 must upgrade core first, or stay on 0.3.0.
 
 ### Changed
 
-- **Core floor raised to `>= 3.5.0`** (was `>= 2.0.0`; ceiling still `< 4.0.0`)
-  — 3.5.0 is the ecosystem-wide minimum core. With the floor there,
-  `PhoenixKit.Activity` is guaranteed to exist, so the `Code.ensure_loaded?/1`
-  guard around activity logging in `PhoenixKitStats.Groups` was removed.
+- **Core floor raised to `>= 3.5.0`**, the ecosystem-wide minimum (ceiling
+  still `< 4.0.0`). With the floor there, `PhoenixKit.Activity` is guaranteed
+  to exist, so the `Code.ensure_loaded?/1` guard around activity logging in
+  `PhoenixKitStats.Groups` is gone.
+- Dependency refresh, including `db_connection` 2.10.3 (security advisory
+  EEF-CVE-2026-133555) and `phoenix_kit` 3.10.0 in the lockfile.
+
+### Fixed
+
+- The group chart page no longer crashes on a hand-crafted `update_chart`
+  event. Every event param must match one of the options the form actually
+  offers: an unknown bucket or aggregation used to raise in
+  `String.to_existing_atom/1`, a non-numeric range in `String.to_integer/1`,
+  and an arbitrary integer range queried an unbounded time window. A metric
+  not in the group's recorded metric list is ignored too. Anything else
+  keeps the current selection.
+- The chart controls and the group create/edit form had no DOM `id`, so
+  LiveView could not recover their state after a reconnect. The admin's
+  unsaved input on the group form was lost when the socket dropped.
 
 ## 0.3.0 - 2026-10-27
 
