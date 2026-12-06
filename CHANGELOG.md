@@ -1,16 +1,19 @@
-## 0.4.0 - 2026-12-05
+## 0.4.0 - 2026-12-06
 
-Requires `phoenix_kit >= 3.5.0 and < 4.0.0` (was `>= 2.0.0`): hosts on core
-2.x–3.4 must upgrade core first, or stay on 0.3.0.
+Requires `phoenix_kit >= 3.11.0 and < 4.0.0` (was `>= 2.0.0`): hosts on core
+2.x–3.10 must upgrade core first, or stay on 0.3.0. Core 3.11 needs Leaf 0.14
+or later, so a host locked on an older Leaf updates both together
+(`mix deps.update phoenix_kit leaf`).
 
 ### Changed
 
-- **Core floor raised to `>= 3.5.0`**, the ecosystem-wide minimum (ceiling
-  still `< 4.0.0`). With the floor there, `PhoenixKit.Activity` is guaranteed
-  to exist, so the `Code.ensure_loaded?/1` guard around activity logging in
+- **Core floor raised to `>= 3.11.0`** (ceiling still `< 4.0.0`). With the
+  floor past 3.5.0, `PhoenixKit.Activity` is guaranteed to exist, so the
+  `Code.ensure_loaded?/1` guard around activity logging in
   `PhoenixKitStats.Groups` is gone.
 - Dependency refresh, including `db_connection` 2.10.3 (security advisory
-  EEF-CVE-2026-133555) and `phoenix_kit` 3.10.0 in the lockfile.
+  EEF-CVE-2026-133555), `phoenix_kit` 3.11.0, `leaf` 0.14.1 and `etcher`
+  0.31.0 in the lockfile.
 
 ### Fixed
 
