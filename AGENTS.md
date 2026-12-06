@@ -155,12 +155,12 @@ mix test test/phoenix_kit_stats/web        # LiveView smoke tests only
 
 ## Versioning & Releases
 
-Released versions 0.2.0–0.3.0 are published on Hex and tagged on origin.
+Released versions 0.2.0–0.4.0 are published on Hex and tagged on origin.
 
 ### Tagging
 
 Module repos in this umbrella tag **bare version numbers** (`0.3.0`) — this
-repo's tags on origin (`0.2.0`–`0.3.0`) and the sibling module repos
+repo's tags on origin (`0.2.0`–`0.4.0`) and the sibling module repos
 (`phoenix_kit_locations`, `phoenix_kit_legal`, …) are all bare; only
 `phoenix_kit` core itself uses a `v` prefix (`v3.10.0`). New tags here must
 be bare too:
