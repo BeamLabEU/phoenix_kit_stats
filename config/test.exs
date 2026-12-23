@@ -33,6 +33,6 @@ config :phoenix_kit_stats,
   data_dir: Path.join(System.tmp_dir!(), "phoenix_kit_stats_test"),
   port_range: 19_100..19_200
 
-config :phoenix, :json_library, Jason
+config :phoenix, :json_library, JSON
 
 config :logger, level: :warning
